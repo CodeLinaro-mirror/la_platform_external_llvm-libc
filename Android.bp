@@ -4,11 +4,6 @@
 
 cc_defaults {
     name: "llvmlibc_defaults",
-    defaults: [
-        // b/379681564: Bionic's dependencies all must support linux-bionic,
-        // which is not an enabled target by default.
-        "linux_bionic_supported",
-    ],
     cppflags: [
         // Necessary to build.
         "-DLIBC_NAMESPACE=llvmlibc",
@@ -17,17 +12,69 @@ cc_defaults {
         "-DLIBC_COPT_PUBLIC_PACKAGING",
         // ...which then makes this necessary to keep using bionic's errno.
         "-DLIBC_ERRNO_MODE=LIBC_ERRNO_MODE_SYSTEM_INLINE",
+
+        // See https://github.com/llvm/llvm-project/pull/116686.
+        "-DLLVM_LIBC_FUNCTION_ATTR=__attribute__((visibility(\"default\")))",
+
+        // Use bionic's <fenv.h>.
+        "-DLIBC_MATH_USE_SYSTEM_FENV=1",
+    ],
+    // When llvm-libc includes <stdlib.h>, use bionic's headers for these.
+    header_libs: [
+        "libc_headers",
+    ],
+}
+
+cc_defaults {
+    name: "llvmlibc_library_defaults",
+
+    defaults: [
+        "llvmlibc_defaults",
+
+        // b/379681564: Bionic's dependencies all must support linux-bionic,
+        // which is not an enabled target by default.
+        "linux_bionic_supported",
+    ],
+
+    // libc/libm dependencies must have these set, or the build will fail
+    // due to missing a "ramdisk", "vendor_ramdisk", and "recovery" variants.
+    native_bridge_supported: true,
+    ramdisk_available: true,
+    recovery_available: true,
+    vendor_ramdisk_available: true,
+
+    // Bionic's dependencies must also set this.
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.runtime",
+    ],
+
+    // No C++ runtime.
+    stl: "none",
+    // No crt_begin and crt_end.
+    nocrt: true,
+    // Needs to be unset from the default value in order to avoid creating a
+    // cyclic dependency between llvm-libc and bionic's libc.
+    system_shared_libs: [],
+}
+
+cc_library_static {
+    name: "llvmlibm",
+    defaults: ["llvmlibc_library_defaults"],
+    visibility: [
+        "//bionic/libm",
+        "//frameworks/libs/native_bridge_support/android_api/libm",
+    ],
+    srcs: [
+        "src/math/generic/exp10f.cpp",
     ],
 }
 
 cc_library_static {
     name: "llvmlibc",
-    defaults: ["llvmlibc_defaults"],
+    defaults: ["llvmlibc_library_defaults"],
     visibility: [
         "//bionic/libc",
-    ],
-    include_dirs: [
-        "external/llvm-libc",
     ],
     srcs: [
         "src/__support/CPP/new.cpp",
@@ -45,33 +92,6 @@ cc_library_static {
         "src/search/remque.cpp",
         "src/stdlib/bsearch.cpp",
     ],
-    cppflags: [
-        // See https://github.com/llvm/llvm-project/pull/116686.
-        "-DLLVM_LIBC_FUNCTION_ATTR=__attribute__((visibility(\"default\")))",
-    ],
-    // No C++ runtime.
-    stl: "none",
-    // No crt_begin and crt_end.
-    nocrt: true,
-    // Needs to be unset from the default value in order to avoid creating a
-    // cyclic dependency between llvm-libc and bionic's libc.
-    system_shared_libs: [],
-
-    // Bionic's libc's dependencies must have these set, or the build will fail
-    // due to missing a "ramdisk", "vendor_ramdisk", and "recovery" variants.
-    native_bridge_supported: true,
-    ramdisk_available: true,
-    recovery_available: true,
-    vendor_ramdisk_available: true,
-
-    // Bionic's dependencies must also set this.
-    apex_available: [
-        "//apex_available:platform",
-        "com.android.runtime",
-    ],
-
-    // When llvm-libc includes <stdlib.h>, use bionic's headers for these.
-    header_libs: ["libc_headers"],
 
     // Unoptimized fallback routines for the "best effort" architectures
     // that we're not actively working on improving. Even so, we'd like to
@@ -112,7 +132,7 @@ cc_library_static {
     },
 }
 
-cc_test_library {
+cc_library {
     name: "llvmlibc_test_harness",
     defaults: ["llvmlibc_defaults"],
     srcs: [
@@ -121,6 +141,7 @@ cc_test_library {
         "test/UnitTest/LibcTest.cpp",
         "test/UnitTest/TestLogger.cpp",
         "test/UnitTest/LibcTestMain.cpp",
+        "test/UnitTest/RoundingModeUtils.cpp",
     ],
 }
 
@@ -130,6 +151,7 @@ cc_defaults {
     static_libs: [
         "llvmlibc",
         "llvmlibc_test_harness",
+        "llvmlibm",
     ],
     // Do not try to link against gtest. llvm-libc has its own pseudo-gtest
     // framework.
@@ -150,6 +172,8 @@ cc_test {
         "test/src/search/lfind_test.cpp",
         "test/src/search/lsearch_test.cpp",
         "test/src/stdlib/bsearch_test.cpp",
+
+        "test/src/math/smoke/exp10f_test.cpp",
     ],
     arch: {
         arm: {
