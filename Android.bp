@@ -46,10 +46,6 @@ cc_library_static {
         "src/stdlib/bsearch.cpp",
         "src/stdlib/qsort.cpp",
         "src/stdlib/qsort_r.cpp",
-        "src/wchar/wcscspn.cpp",
-        "src/wchar/wcspbrk.cpp",
-        "src/wchar/wcsspn.cpp",
-        "src/wchar/wcstok.cpp",
     ],
     cppflags: [
         // See https://github.com/llvm/llvm-project/pull/116686.
@@ -157,10 +153,6 @@ cc_test {
         "test/src/search/lsearch_test.cpp",
         "test/src/stdlib/bsearch_test.cpp",
         "test/src/stdlib/qsort_r_test.cpp",
-        "test/src/wchar/wcscspn_test.cpp",
-        "test/src/wchar/wcspbrk_test.cpp",
-        "test/src/wchar/wcsspn_test.cpp",
-        "test/src/wchar/wcstok_test.cpp",
     ],
     arch: {
         arm: {
