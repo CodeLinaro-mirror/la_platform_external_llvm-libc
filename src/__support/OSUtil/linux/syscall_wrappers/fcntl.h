@@ -1,32 +1,36 @@
-//===-- Implementation of internal fcntl ----------------------------------===//
+//===----------------------------------------------------------------------===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 //
 //===----------------------------------------------------------------------===//
+///
+/// \file
+/// ErrorOr-returning syscall wrapper for fcntl.
+///
+//===----------------------------------------------------------------------===//
 
-#include "src/__support/OSUtil/fcntl.h"
+#ifndef LLVM_LIBC_SRC___SUPPORT_OSUTIL_SYSCALL_WRAPPERS_FCNTL_H
+#define LLVM_LIBC_SRC___SUPPORT_OSUTIL_SYSCALL_WRAPPERS_FCNTL_H
 
 #include "hdr/errno_macros.h"
 #include "hdr/fcntl_macros.h"
-#include "hdr/types/mode_t.h"
 #include "hdr/types/off_t.h"
 #include "hdr/types/struct_f_owner_ex.h"
 #include "hdr/types/struct_flock.h"
 #include "hdr/types/struct_flock64.h"
-#include "src/__support/OSUtil/syscall.h" // For internal syscall function.
+#include "src/__support/OSUtil/linux/syscall.h" // syscall_impl
 #include "src/__support/common.h"
 #include "src/__support/error_or.h"
 #include "src/__support/macros/config.h"
-
-#include <sys/syscall.h> // For syscall numbers.
+#include <sys/syscall.h> // For syscall numbers
 
 namespace LIBC_NAMESPACE_DECL {
-namespace internal {
+namespace linux_syscalls {
 
-ErrorOr<int> fcntl(int fd, int cmd, void *arg) {
-#if SYS_fcntl
+LIBC_INLINE ErrorOr<int> fcntl(int fd, int cmd, void *arg = nullptr) {
+#ifdef SYS_fcntl
   constexpr auto FCNTL_SYSCALL_ID = SYS_fcntl;
 #elif defined(SYS_fcntl64)
   constexpr auto FCNTL_SYSCALL_ID = SYS_fcntl64;
@@ -45,8 +49,7 @@ ErrorOr<int> fcntl(int fd, int cmd, void *arg) {
     flk64.l_len = flk->l_len;
     flk64.l_pid = flk->l_pid;
     // create a syscall
-    int ret =
-        LIBC_NAMESPACE::syscall_impl<int>(FCNTL_SYSCALL_ID, fd, cmd, &flk64);
+    int ret = syscall_impl<int>(FCNTL_SYSCALL_ID, fd, cmd, &flk64);
     if (ret < 0)
       return Error(-ret);
     return ret;
@@ -62,8 +65,7 @@ ErrorOr<int> fcntl(int fd, int cmd, void *arg) {
     flk64.l_len = flk->l_len;
     flk64.l_pid = flk->l_pid;
     // create a syscall
-    int ret =
-        LIBC_NAMESPACE::syscall_impl<int>(FCNTL_SYSCALL_ID, fd, cmd, &flk64);
+    int ret = syscall_impl<int>(FCNTL_SYSCALL_ID, fd, cmd, &flk64);
     // On failure, return
     if (ret < 0)
       return Error(-ret);
@@ -83,8 +85,7 @@ ErrorOr<int> fcntl(int fd, int cmd, void *arg) {
   }
   case F_GETOWN: {
     struct f_owner_ex fex;
-    int ret = LIBC_NAMESPACE::syscall_impl<int>(FCNTL_SYSCALL_ID, fd,
-                                                F_GETOWN_EX, &fex);
+    int ret = syscall_impl<int>(FCNTL_SYSCALL_ID, fd, F_GETOWN_EX, &fex);
     if (ret < 0)
       return Error(-ret);
     return fex.type == F_OWNER_PGRP ? -fex.pid : fex.pid;
@@ -108,13 +109,16 @@ ErrorOr<int> fcntl(int fd, int cmd, void *arg) {
 #endif
   }
 
-  // default, but may use rewritten cmd from above.
-  int ret = LIBC_NAMESPACE::syscall_impl<int>(FCNTL_SYSCALL_ID, fd, cmd,
-                                              reinterpret_cast<void *>(arg));
+  // Plain passthrough for all other commands. When only SYS_fcntl64 is
+  // available, F_GETLK/F_SETLK/F_SETLKW have been rewritten to their 64-bit
+  // variants by the cases above.
+  int ret = syscall_impl<int>(FCNTL_SYSCALL_ID, fd, cmd, arg);
   if (ret < 0)
     return Error(-ret);
   return ret;
 }
 
-} // namespace internal
+} // namespace linux_syscalls
 } // namespace LIBC_NAMESPACE_DECL
+
+#endif // LLVM_LIBC_SRC___SUPPORT_OSUTIL_SYSCALL_WRAPPERS_FCNTL_H
