@@ -1,4 +1,4 @@
-//===-- Implementation header of gettimeofday -------------------*- C++ -*-===//
+//===-- Implementation of diviuk function ---------------------------------===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
@@ -6,16 +6,16 @@
 //
 //===----------------------------------------------------------------------===//
 
-#ifndef LLVM_LIBC_SRC_TIME_GETTIMEOFDAY_H
-#define LLVM_LIBC_SRC_TIME_GETTIMEOFDAY_H
-
-#include "hdr/types/struct_timeval.h"
+#include "diviuk.h"
+#include "include/llvm-libc-macros/stdfix-macros.h"
+#include "src/__support/common.h"
+#include "src/__support/fixed_point/fx_bits.h"
 #include "src/__support/macros/config.h"
 
 namespace LIBC_NAMESPACE_DECL {
 
-int gettimeofday(struct timeval *tv, void *tz);
+LLVM_LIBC_FUNCTION(unsigned int, diviuk, (unsigned int n, unsigned accum d)) {
+  return fixed_point::divifx<unsigned int, unsigned accum>(n, d);
+}
 
 } // namespace LIBC_NAMESPACE_DECL
-
-#endif // LLVM_LIBC_SRC_TIME_GETTIMEOFDAY_H
