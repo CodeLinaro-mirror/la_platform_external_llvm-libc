@@ -77,15 +77,6 @@ cc_library_static {
         "//bionic/libc",
     ],
     srcs: [
-        "src/__support/CPP/new.cpp",
-
-        "src/search/hcreate.cpp",
-        "src/search/hcreate_r.cpp",
-        "src/search/hdestroy.cpp",
-        "src/search/hdestroy_r.cpp",
-        "src/search/hsearch/global.cpp",
-        "src/search/hsearch.cpp",
-        "src/search/hsearch_r.cpp",
         "src/search/insque.cpp",
         "src/search/lfind.cpp",
         "src/search/lsearch.cpp",
@@ -167,7 +158,6 @@ cc_test {
     name: "llvmlibc_tests",
     defaults: ["llvmlibc_test_defaults"],
     srcs: [
-        "test/src/search/hsearch_test.cpp",
         "test/src/search/insque_test.cpp",
         "test/src/search/lfind_test.cpp",
         "test/src/search/lsearch_test.cpp",
