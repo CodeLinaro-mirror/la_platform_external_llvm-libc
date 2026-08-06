@@ -1,19 +1,23 @@
-//===-- Implementation of the fmod function for GPU -----------------------===//
+//===----------------------------------------------------------------------===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 //
 //===----------------------------------------------------------------------===//
+///
+/// \file
+/// Implementation of program_invocation_name.
+///
+//===----------------------------------------------------------------------===//
 
-#include "src/math/fmod.h"
+#include "src/errno/program_invocation_name.h"
 #include "src/__support/common.h"
 #include "src/__support/macros/config.h"
 
 namespace LIBC_NAMESPACE_DECL {
 
-LLVM_LIBC_FUNCTION(double, fmod, (double x, double y)) {
-  return __builtin_fmod(x, y);
-}
+// Initialized by startup code.
+LLVM_LIBC_VARIABLE(char *, program_invocation_name) = nullptr;
 
 } // namespace LIBC_NAMESPACE_DECL
