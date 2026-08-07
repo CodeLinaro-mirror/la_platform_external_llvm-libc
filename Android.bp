@@ -76,13 +76,6 @@ cc_library_static {
     visibility: [
         "//bionic/libc",
     ],
-    srcs: [
-        "src/search/insque.cpp",
-        "src/search/lfind.cpp",
-        "src/search/lsearch.cpp",
-        "src/search/remque.cpp",
-        "src/stdlib/bsearch.cpp",
-    ],
 
     // Unoptimized fallback routines for the "best effort" architectures
     // that we're not actively working on improving. Even so, we'd like to
@@ -158,11 +151,6 @@ cc_test {
     name: "llvmlibc_tests",
     defaults: ["llvmlibc_test_defaults"],
     srcs: [
-        "test/src/search/insque_test.cpp",
-        "test/src/search/lfind_test.cpp",
-        "test/src/search/lsearch_test.cpp",
-        "test/src/stdlib/bsearch_test.cpp",
-
         "test/src/math/smoke/exp10f_test.cpp",
     ],
     arch: {
